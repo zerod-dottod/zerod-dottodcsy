@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>zerod-dottod // Tech Explorer &amp; Builder</title>
+  <style>
+    :root {
+      --bg-deep: #05060f;
+      --bg-surface: rgba(13, 17, 36, 0.65);
+      --bg-surface-strong: rgba(16, 21, 46, 0.85);
+      --cyan: #00f5ff;
+      --cyan-dim: rgba(0, 245, 255, 0.22);
+      --purple: #b026ff;
+      --purple-dim: rgba(176, 38, 255, 0.24);
+      --magenta: #ff2e97;
+      --text-main: #eaf2ff;
+      --text-muted: #93a3c7;
+      --border-glass: rgba(0, 245, 255, 0.22);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --font-mono: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(176, 38, 255, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 25%, rgba(0, 245, 255, 0.12), transparent 42%),
+        radial-gradient(circle at 50% 85%, rgba(176, 38, 255, 0.1), transparent 45%),
+        var(--bg-deep);
+      position: relative;
+    }
+
+    /* Animated background canvas */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Subtle cyber scanline overlay */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.015) 0px,
+        rgba(255, 255, 255, 0.015) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px 64px;
+    }
+
+    /* Glassmorphism utility */
+    .glass {
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-glass);
+      box-shadow:
+        0 8px 32px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 14px;
+      z-index: 20;
+      margin: 14px auto 0;
+      padding: 12px 20px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.98rem;
+      letter-spacing: 0.06em;
+      color: var(--text-main);
+      text-decoration: none;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan), 0 0 24px var(--cyan);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-family: var(--font-mono);
+      transition: color 0.2s ease, text-shadow 0.2s ease;
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus-visible {
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 245, 255, 0.7);
+      outline: none;
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 72px 0 48px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(0, 245, 255, 0.08);
+      border: 1px solid rgba(0, 245, 255, 0.35);
+      box-shadow: 0 0 18px rgba(0, 245, 255, 0.15);
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.4rem, 7vw, 4.6rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+      margin-bottom: 16px;
+      background: linear-gradient(120deg, #ffffff 10%, var(--cyan) 50%, var(--purple) 95%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 22px rgba(0, 245, 255, 0.28));
+    }
+
+    .hero-subtitle {
+      font-family: var(--font-mono);
+      font-size: clamp(1rem, 2.3vw, 1.3rem);
+      color: var(--cyan);
+      letter-spacing: 0.04em;
+      margin-bottom: 18px;
+    }
+
+    .hero-desc {
+      max-width: 640px;
+      color: var(--text-muted);
+      font-size: 1.04rem;
+      margin-bottom: 32px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    /* Glowing Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.18s ease, box-shadow 0.22s ease, background 0.22s ease, border-color 0.22s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .btn-primary {
+      color: #05060f;
+      background: linear-gradient(135deg, var(--cyan), #6df8ff);
+      box-shadow: 0 0 22px rgba(0, 245, 255, 0.45), 0 0 42px rgba(0, 245, 255, 0.2);
+    }
+
+    .btn-primary:hover,
+    .btn-primary:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 0 28px rgba(0, 245, 255, 0.72), 0 0 54px rgba(176, 38, 255, 0.35);
+      outline: none;
+    }
+
+    .btn-secondary {
+      color: var(--text-main);
+      background: rgba(176, 38, 255, 0.14);
+      border-color: rgba(176, 38, 255, 0.55);
+      box-shadow: 0 0 18px rgba(176, 38, 255, 0.24);
+    }
+
+    .btn-secondary:hover,
+    .btn-secondary:focus-visible {
+      transform: translateY(-2px);
+      background: rgba(176, 38, 255, 0.26);
+      border-color: var(--cyan);
+      box-shadow: 0 0 26px rgba(176, 38, 255, 0.52), 0 0 16px rgba(0, 245, 255, 0.3);
+      outline: none;
+    }
+
+    /* Section Headers */
+    section {
+      margin-top: 56px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--purple);
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      font-size: clamp(1.5rem, 3.2vw, 2.1rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    /* About & Skills Cards */
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .skill-card {
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+    }
+
+    .skill-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(0, 245, 255, 0.14), transparent 55%);
+      pointer-events: none;
+    }
+
+    .skill-card.purple-accent {
+      border-color: rgba(176, 38, 255, 0.32);
+    }
+
+    .skill-card.purple-accent::before {
+      background: radial-gradient(circle at top right, rgba(176, 38, 255, 0.18), transparent 55%);
+    }
+
+    .skill-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--cyan);
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.55),
+        0 0 24px rgba(0, 245, 255, 0.22);
+    }
+
+    .skill-card.purple-accent:hover {
+      border-color: var(--purple);
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.55),
+        0 0 24px rgba(176, 38, 255, 0.28);
+    }
+
+    .skill-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+      background: rgba(0, 245, 255, 0.1);
+      border: 1px solid rgba(0, 245, 255, 0.32);
+      color: var(--cyan);
+      box-shadow: 0 0 16px rgba(0, 245, 255, 0.18);
+    }
+
+    .purple-accent .skill-icon {
+      background: rgba(176, 38, 255, 0.12);
+      border-color: rgba(176, 38, 255, 0.4);
+      color: #d685ff;
+      box-shadow: 0 0 16px rgba(176, 38, 255, 0.22);
+    }
+
+    .skill-card h3 {
+      font-size: 1.18rem;
+      margin-bottom: 10px;
+      color: var(--text-main);
+    }
+
+    .skill-card p {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--cyan);
+    }
+
+    .purple-accent .tag {
+      color: #df9eff;
+    }
+
+    /* Mini-Game Section */
+    .game-panel {
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.85fr);
+      gap: 24px;
+      align-items: center;
+    }
+
+    .game-stage-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid rgba(0, 245, 255, 0.35);
+      background: #060916;
+      box-shadow:
+        0 0 28px rgba(0, 245, 255, 0.16),
+        inset 0 0 30px rgba(176, 38, 255, 0.12);
+      touch-action: none;
+    }
+
+    #snake-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      background: rgba(5, 6, 15, 0.78);
+      backdrop-filter: blur(6px);
+      transition: opacity 0.22s ease;
+    }
+
+    .game-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .game-overlay h3 {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      color: var(--cyan);
+      text-shadow: 0 0 14px rgba(0, 245, 255, 0.65);
+      margin-bottom: 8px;
+    }
+
+    .game-overlay p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      max-width: 280px;
+      margin-bottom: 18px;
+    }
+
+    .game-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .hud-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .hud-box {
+      padding: 12px 10px;
+      border-radius: var(--radius-md);
+      background: rgba(6, 10, 24, 0.75);
+      border: 1px solid rgba(0, 245, 255, 0.2);
+      text-align: center;
+    }
+
+    .hud-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .hud-value {
+      font-family: var(--font-mono);
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 245, 255, 0.45);
+    }
+
+    .hud-value.purple {
+      color: #d685ff;
+      text-shadow: 0 0 10px rgba(176, 38, 255, 0.5);
+    }
+
+    .game-controls-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .game-controls-row .btn {
+      flex: 1 1 130px;
+      padding: 11px 16px;
+    }
+
+    /* D-Pad */
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(2, 50px);
+      gap: 8px;
+      justify-content: center;
+      padding: 8px 0;
+    }
+
+    .dpad-btn {
+      border: 1px solid rgba(0, 245, 255, 0.32);
+      background: rgba(0, 245, 255, 0.08);
+      color: var(--cyan);
+      border-radius: 12px;
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .dpad-btn:hover,
+    .dpad-btn:active {
+      background: rgba(0, 245, 255, 0.24);
+      box-shadow: 0 0 16px rgba(0, 245, 255, 0.4);
+      transform: scale(0.96);
+    }
+
+    .dpad-up { grid-column: 2; grid-row: 1; }
+    .dpad-left { grid-column: 1; grid-row: 2; }
+    .dpad-down { grid-column: 2; grid-row: 2; }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+
+    .controls-hint {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Links / Connect Section */
+    .connect-card {
+      border-radius: var(--radius-lg);
+      padding: 32px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      background:
+        linear-gradient(125deg, rgba(0, 245, 255, 0.08), rgba(176, 38, 255, 0.12)),
+        var(--bg-surface);
+    }
+
+    .connect-copy h3 {
+      font-size: 1.4rem;
+      margin-bottom: 6px;
+    }
+
+    .connect-copy p {
+      color: var(--text-muted);
+      max-width: 520px;
+    }
+
+    .github-glow {
+      position: relative;
+      padding: 14px 28px;
+      font-size: 0.96rem;
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.22), rgba(176, 38, 255, 0.34));
+      border: 1px solid var(--cyan);
+      box-shadow:
+        0 0 22px rgba(0, 245, 255, 0.35),
+        0 0 36px rgba(176, 38, 255, 0.28);
+    }
+
+    .github-glow:hover,
+    .github-glow:focus-visible {
+      transform: translateY(-2px);
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.36), rgba(176, 38, 255, 0.5));
+      box-shadow:
+        0 0 30px rgba(0, 245, 255, 0.6),
+        0 0 48px rgba(176, 38, 255, 0.45);
+      outline: none;
+    }
+
+    footer {
+      margin-top: 52px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.85); }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .skills-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .game-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        border-radius: 16px;
+        padding: 10px 14px;
+      }
+
+      .nav-links {
+        gap: 12px;
+      }
+
+      .hero {
+        padding: 46px 0 32px;
+      }
+
+      .game-panel,
+      .connect-card {
+        padding: 18px;
+      }
+
+      .hud-value {
+        font-size: 1.1rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar glass">
+      <a href="#top" class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>zerod-dottod</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#skills">Skills</a>
+        <a href="#arcade">Arcade</a>
+        <a href="#links">Links</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <!-- 1. Hero Header -->
+      <section class="hero">
+        <div class="status-pill">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>NODE ONLINE // BUILDING IN PUBLIC</span>
+        </div>
+        <h1>zerod-dottod</h1>
+        <p class="hero-subtitle">&gt; Tech Explorer &amp; Builder_</p>
+        <p class="hero-desc">
+          Crafting futuristic web experiences, experimenting with autonomous AI agents,
+          and shipping open-source tools one commit at a time.
+        </p>
+        <div class="hero-actions">
+          <a href="#arcade" class="btn btn-primary">Play Neon Snake</a>
+          <a href="https://github.com/zerod-dottod" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+            Explore GitHub
+          </a>
+        </div>
+      </section>
+
+      <!-- 2. About & Skills -->
+      <section id="skills">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">// 01. ACTIVE_MODULES</div>
+            <h2 class="section-title">About &amp; Currently Learning</h2>
+          </div>
+        </div>
+
+        <div class="skills-grid">
+          <article class="skill-card glass">
+            <div class="skill-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 18 22 12 16 6"></polyline>
+                <polyline points="8 6 2 12 8 18"></polyline>
+              </svg>
+            </div>
+            <h3>Web Development</h3>
+            <p>
+              Designing responsive, dark-mode interfaces with clean HTML, CSS glassmorphism,
+              and interactive JavaScript &amp; Canvas animations.
+            </p>
+            <div class="tag-row">
+              <span class="tag">HTML5</span>
+              <span class="tag">CSS3</span>
+              <span class="tag">JavaScript</span>
+            </div>
+          </article>
+
+          <article class="skill-card glass purple-accent">
+            <div class="skill-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+                <path d="M9 9h6v6H9z"></path>
+                <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+              </svg>
+            </div>
+            <h3>AI Agents</h3>
+            <p>
+              Exploring agentic workflows, tool-calling pipelines, and intelligent automation
+              to turn ideas into working software faster.
+            </p>
+            <div class="tag-row">
+              <span class="tag">Agents</span>
+              <span class="tag">Tool Use</span>
+              <span class="tag">Automation</span>
+            </div>
+          </article>
+
+          <article class="skill-card glass">
+            <div class="skill-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="18" r="3"></circle>
+                <circle cx="6" cy="6" r="3"></circle>
+                <path d="M13 6h3a2 2 0 0 1 2 2v7"></path>
+                <line x1="6" y1="9" x2="6" y2="21"></line>
+              </svg>
+            </div>
+            <h3>Open Source</h3>
+            <p>
+              Mastering Git workflows, clean documentation, and collaborative development
+              while sharing experiments and projects on GitHub.
+            </p>
+            <div class="tag-row">
+              <span class="tag">Git</span>
+              <span class="tag">GitHub</span>
+              <span class="tag">CLI</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 3. Interactive Mini-Game -->
+      <section id="arcade">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">// 02. CYBER_ARCADE</div>
+            <h2 class="section-title">Neon Cyber Snake</h2>
+          </div>
+        </div>
+
+        <div class="game-panel glass">
+          <div class="game-stage-wrap" id="game-touch-area">
+            <canvas id="snake-canvas" width="420" height="420" aria-label="Neon Cyber Snake game board"></canvas>
+            <div class="game-overlay" id="game-overlay">
+              <h3 id="overlay-title">SYSTEM READY</h3>
+              <p id="overlay-desc">Collect glowing energy nodes to grow. Avoid walls and your own neon trail.</p>
+              <button type="button" class="btn btn-primary" id="overlay-start-btn">Start Mission</button>
+            </div>
+          </div>
+
+          <div class="game-sidebar">
+            <div class="hud-grid">
+              <div class="hud-box">
+                <div class="hud-label">Score</div>
+                <div class="hud-value" id="score-val">0</div>
+              </div>
+              <div class="hud-box">
+                <div class="hud-label">Best</div>
+                <div class="hud-value purple" id="best-val">0</div>
+              </div>
+              <div class="hud-box">
+                <div class="hud-label">Speed</div>
+                <div class="hud-value" id="speed-val">1x</div>
+              </div>
+            </div>
+
+            <div class="game-controls-row">
+              <button type="button" class="btn btn-primary" id="start-btn">Start / Restart</button>
+              <button type="button" class="btn btn-secondary" id="pause-btn">Pause</button>
+            </div>
+
+            <div class="dpad" aria-label="Directional game controls">
+              <button type="button" class="dpad-btn dpad-up" data-dir="UP" aria-label="Move Up">&#9650;</button>
+              <button type="button" class="dpad-btn dpad-left" data-dir="LEFT" aria-label="Move Left">&#9664;</button>
+              <button type="button" class="dpad-btn dpad-down" data-dir="DOWN" aria-label="Move Down">&#9660;</button>
+              <button type="button" class="dpad-btn dpad-right" data-dir="RIGHT" aria-label="Move Right">&#9654;</button>
+            </div>
+
+            <p class="controls-hint">
+              Controls: Arrow Keys / WASD, Swipe, or D-Pad &bull; Space to Pause
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Links Section -->
+      <section id="links">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">// 03. UPLINK</div>
+            <h2 class="section-title">Connect</h2>
+          </div>
+        </div>
+
+        <div class="connect-card glass">
+          <div class="connect-copy">
+            <h3>Find my code &amp; experiments on GitHub</h3>
+            <p>
+              Follow along as I build new web projects, explore AI tooling, and grow my open-source portfolio.
+            </p>
+          </div>
+          <a
+            href="https://github.com/zerod-dottod"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn github-glow"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+            </svg>
+            <span>github.com/zerod-dottod</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      &copy; <span id="year"></span> zerod-dottod &bull; Built with pure HTML, CSS &amp; JS
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      document.getElementById("year").textContent = new Date().getFullYear();
+
+      /* =========================================================
+         1. Animated Cyber Grid + Particle Background
+      ========================================================= */
+      const bgCanvas = document.getElementById("bg-canvas");
+      const bgCtx = bgCanvas.getContext("2d");
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      let bgW = 0;
+      let bgH = 0;
+      let gridOffset = 0;
+      const particles = [];
+
+      function resizeBg() {
+        bgW = bgCanvas.width = window.innerWidth;
+        bgH = bgCanvas.height = window.innerHeight;
+      }
+
+      function initParticles() {
+        particles.length = 0;
+        const count = Math.min(55, Math.max(22, Math.floor(window.innerWidth / 28)));
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * bgW,
+            y: Math.random() * bgH,
+            r: Math.random() * 2 + 0.8,
+            vx: (Math.random() - 0.5) * 0.35,
+            vy: (Math.random() - 0.5) * 0.35 - 0.15,
+            hue: Math.random() > 0.45 ? "0, 245, 255" : "176, 38, 255",
+            alpha: Math.random() * 0.55 + 0.2
+          });
+        }
+      }
+
+      function drawBackground() {
+        bgCtx.clearRect(0, 0, bgW, bgH);
+
+        // Subtle perspective grid near bottom
+        const horizon = bgH * 0.55;
+        bgCtx.save();
+        bgCtx.strokeStyle = "rgba(0, 245, 255, 0.08)";
+        bgCtx.lineWidth = 1;
+
+        const cols = 16;
+        for (let i = -cols; i <= cols; i++) {
+          const xTop = bgW / 2 + i * (bgW * 0.035);
+          const xBot = bgW / 2 + i * (bgW * 0.14);
+          bgCtx.beginPath();
+          bgCtx.moveTo(xTop, horizon);
+          bgCtx.lineTo(xBot, bgH);
+          bgCtx.stroke();
+        }
+
+        const rows = 10;
+        for (let r = 0; r < rows; r++) {
+          const t = ((r / rows) + gridOffset) % 1;
+          const y = horizon + Math.pow(t, 2.1) * (bgH - horizon);
+          bgCtx.strokeStyle = `rgba(176, 38, 255, ${0.03 + t * 0.12})`;
+          bgCtx.beginPath();
+          bgCtx.moveTo(0, y);
+          bgCtx.lineTo(bgW, y);
+          bgCtx.stroke();
+        }
+        bgCtx.restore();
+
+        // Floating neon particles
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (!prefersReducedMotion) {
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.x < 0) p.x = bgW;
+            if (p.x > bgW) p.x = 0;
+            if (p.y < 0) p.y = bgH;
+            if (p.y > bgH) p.y = 0;
+          }
+
+          bgCtx.beginPath();
+          bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          bgCtx.fillStyle = `rgba(${p.hue}, ${p.alpha})`;
+          bgCtx.fill();
+        }
+
+        if (!prefersReducedMotion) {
+          gridOffset = (gridOffset + 0.0022) % 1;
+          requestAnimationFrame(drawBackground);
+        }
+      }
+
+      resizeBg();
+      initParticles();
+      drawBackground();
+      window.addEventListener("resize", () => {
+        resizeBg();
+        initParticles();
+        if (prefersReducedMotion) drawBackground();
+      });
+
+      /* =========================================================
+         2. Neon Cyber Snake Mini-Game
+      ========================================================= */
+      const canvas = document.getElementById("snake-canvas");
+      const ctx = canvas.getContext("2d");
+      const overlay = document.getElementById("game-overlay");
+      const overlayTitle = document.getElementById("overlay-title");
+      const overlayDesc = document.getElementById("overlay-desc");
+      const overlayStartBtn = document.getElementById("overlay-start-btn");
+      const startBtn = document.getElementById("start-btn");
+      const pauseBtn = document.getElementById("pause-btn");
+      const scoreEl = document.getElementById("score-val");
+      const bestEl = document.getElementById("best-val");
+      const speedEl = document.getElementById("speed-val");
+      const touchArea = document.getElementById("game-touch-area");
+
+      const GRID = 20;
+      const CELL = canvas.width / GRID;
+      const STORAGE_KEY = "zerod_dottod_snake_best";
+
+      let bestScore = 0;
+      try {
+        bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10) || 0;
+      } catch (_) {
+        bestScore = 0;
+      }
+      bestEl.textContent = String(bestScore);
+
+      let snake = [];
+      let dir = { x: 1, y: 0 };
+      let nextDir = { x: 1, y: 0 };
+      let food = { x: 14, y: 10 };
+      let score = 0;
+      let running = false;
+      let paused = false;
+      let gameOver = false;
+      let stepMs = 130;
+      let lastTick = 0;
+      let sparks = [];
+
+      function resetGameState() {
+        snake = [
+          { x: 6, y: 10 },
+          { x: 5, y: 10 },
+          { x: 4, y: 10 }
+        ];
+        dir = { x: 1, y: 0 };
+        nextDir = { x: 1, y: 0 };
+        score = 0;
+        stepMs = 130;
+        paused = false;
+        gameOver = false;
+        sparks = [];
+        spawnFood();
+        updateHud();
+      }
+
+      function spawnFood() {
+        let candidate;
+        let attempts = 0;
+        do {
+          candidate = {
+            x: Math.floor(Math.random() * GRID),
+            y: Math.floor(Math.random() * GRID)
+          };
+          attempts++;
+        } while (
+          attempts < 200 &&
+          snake.some((seg) => seg.x === candidate.x && seg.y === candidate.y)
+        );
+        food = candidate;
+      }
+
+      function updateHud() {
+        scoreEl.textContent = String(score);
+        if (score > bestScore) {
+          bestScore = score;
+          bestEl.textContent = String(bestScore);
+          try {
+            localStorage.setItem(STORAGE_KEY, String(bestScore));
+          } catch (_) {}
+        }
+        const level = 1 + Math.floor(score / 5);
+        speedEl.textContent = `${(1 + (level - 1) * 0.15).toFixed(2).replace(/\.00$/, "")}x`;
+        pauseBtn.textContent = paused ? "Resume" : "Pause";
+      }
+
+      function emitSparks(gx, gy) {
+        const cx = gx * CELL + CELL / 2;
+        const cy = gy * CELL + CELL / 2;
+        for (let i = 0; i < 12; i++) {
+          const angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+          const speed = 1.4 + Math.random() * 2.4;
+          sparks.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1
+          });
+        }
+      }
+
+      function setDirection(newDir) {
+        const map = {
+          UP: { x: 0, y: -1 },
+          DOWN: { x: 0, y: 1 },
+          LEFT: { x: -1, y: 0 },
+          RIGHT: { x: 1, y: 0 }
+        };
+        const candidate = map[newDir];
+        if (!candidate) return;
+        // Prevent 180-degree reversal
+        if (candidate.x + dir.x === 0 && candidate.y + dir.y === 0) return;
+        nextDir = candidate;
+      }
+
+      function startGame() {
+        resetGameState();
+        running = true;
+        overlay.classList.add("hidden");
+        lastTick = performance.now();
+        requestAnimationFrame(loop);
+      }
+
+      function togglePause() {
+        if (!running || gameOver) return;
+        paused = !paused;
+        updateHud();
+        if (paused) {
+          overlayTitle.textContent = "PAUSED";
+          overlayDesc.textContent = "Press Space or Resume to jump back in.";
+          overlayStartBtn.textContent = "Resume";
+          overlay.classList.remove("hidden");
+        } else {
+          overlay.classList.add("hidden");
+          lastTick = performance.now();
+        }
+      }
+
+      function endGame() {
+        running = false;
+        gameOver = true;
+        overlayTitle.textContent = "SIGNAL LOST";
+        overlayDesc.textContent = `Final Score: ${score}  |  Best: ${bestScore}`;
+        overlayStartBtn.textContent = "Play Again";
+        overlay.classList.remove("hidden");
+      }
+
+      function tick() {
+        dir = nextDir;
+        const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+        // Wall collision
+        if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) {
+          endGame();
+          return;
+        }
+
+        // Self collision
+        if (snake.some((seg) => seg.x === head.x && seg.y === head.y)) {
+          endGame();
+          return;
+        }
+
+        snake.unshift(head);
+
+        if (head.x === food.x && head.y === food.y) {
+          score += 1;
+          stepMs = Math.max(68, 130 - Math.floor(score / 3) * 5);
+          emitSparks(food.x, food.y);
+          spawnFood();
+          updateHud();
+        } else {
+          snake.pop();
+        }
+      }
+
+      function drawGame(now) {
+        ctx.fillStyle = "#060916";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Subtle cyber board grid
+        ctx.strokeStyle = "rgba(0, 245, 255, 0.065)";
+        ctx.lineWidth = 1;
+        for (let i = 1; i < GRID; i++) {
+          const p = i * CELL;
+          ctx.beginPath();
+          ctx.moveTo(p, 0);
+          ctx.lineTo(p, canvas.height);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, p);
+          ctx.lineTo(canvas.width, p);
+          ctx.stroke();
+        }
+
+        // Pulsing energy food
+        const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+        const fx = food.x * CELL + CELL / 2;
+        const fy = food.y * CELL + CELL / 2;
+        ctx.save();
+        ctx.shadowColor = "#ff2e97";
+        ctx.shadowBlur = 14 + pulse * 8;
+        ctx.fillStyle = "#ff2e97";
+        ctx.beginPath();
+        ctx.arc(fx, fy, CELL * (0.28 + pulse * 0.06), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(fx, fy, CELL * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Neon snake segments (tail to head)
+        for (let i = snake.length - 1; i >= 0; i--) {
+          const seg = snake[i];
+          const ratio = 1 - i / Math.max(snake.length, 1);
+          const x = seg.x * CELL + 2;
+          const y = seg.y * CELL + 2;
+          const size = CELL - 4;
+
+          ctx.save();
+          if (i === 0) {
+            ctx.fillStyle = "#00f5ff";
+            ctx.shadowColor = "#00f5ff";
+            ctx.shadowBlur = 16;
+          } else {
+            const r = Math.round(176 * (1 - ratio));
+            const g = Math.round(38 + 207 * ratio);
+            const b = 255;
+            ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+            ctx.shadowColor = "rgba(0, 245, 255, 0.35)";
+            ctx.shadowBlur = 8;
+          }
+          ctx.beginPath();
+          ctx.roundRect(x, y, size, size, 5);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Particle bursts
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          s.life -= 0.05;
+          if (s.life <= 0) {
+            sparks.splice(i, 1);
+            continue;
+          }
+          ctx.fillStyle = `rgba(0, 245, 255, ${s.life})`;
+          ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3);
+        }
+      }
+
+      function loop(now) {
+        if (!running) {
+          drawGame(now);
+          return;
+        }
+        if (!paused && now - lastTick >= stepMs) {
+          lastTick = now;
+          tick();
+        }
+        drawGame(now);
+        if (running) {
+          requestAnimationFrame(loop);
+        }
+      }
+
+      // Keyboard controls
+      window.addEventListener("keydown", (e) => {
+        const keyMap = {
+          ArrowUp: "UP",
+          KeyW: "UP",
+          ArrowDown: "DOWN",
+          KeyS: "DOWN",
+          ArrowLeft: "LEFT",
+          KeyA: "LEFT",
+          ArrowRight: "RIGHT",
+          KeyD: "RIGHT"
+        };
+
+        if (keyMap[e.code]) {
+          if (running && !paused) {
+            e.preventDefault();
+          }
+          setDirection(keyMap[e.code]);
+        } else if (e.code === "Space" && running) {
+          e.preventDefault();
+          togglePause();
+        }
+      });
+
+      // D-pad controls
+      document.querySelectorAll(".dpad-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!running && !paused) startGame();
+          setDirection(btn.dataset.dir);
+        });
+      });
+
+      // Touch swipe controls on canvas
+      let touchStartX = 0;
+      let touchStartY = 0;
+      touchArea.addEventListener("touchstart", (e) => {
+        const t = e.touches[0];
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+      }, { passive: true });
+
+      touchArea.addEventListener("touchend", (e) => {
+        if (!running || paused) return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - touchStartX;
+        const dy = t.clientY - touchStartY;
+        if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          setDirection(dx > 0 ? "RIGHT" : "LEFT");
+        } else {
+          setDirection(dy > 0 ? "DOWN" : "UP");
+        }
+      }, { passive: true });
+
+      startBtn.addEventListener("click", startGame);
+      overlayStartBtn.addEventListener("click", () => {
+        if (paused) {
+          togglePause();
+        } else {
+          startGame();
+        }
+      });
+      pauseBtn.addEventListener("click", togglePause);
+
+      // Initial idle render
+      resetGameState();
+      drawGame(performance.now());
+    })();
+  </script>
+</body>
+</html>
